@@ -4,8 +4,9 @@
 key_file = "/home/you/.config/iroh-proxy/client.key"
 server_id = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 
-# Both listeners strictly refuse non-loopback bind addresses.
+# Listeners strictly refuse non-loopback bind addresses.
 socks_listen = "127.0.0.1:1080"
+# Optional: serve GET /proxy.pac here (off unless set).
 pac_listen = "127.0.0.1:1081"
 
 # Optional override; defaults to $XDG_RUNTIME_DIR/iroh-proxy/status.sock

@@ -38,8 +38,9 @@ pub struct ClientConfig {
     pub server_id: String,
     #[serde(default = "default_socks_listen")]
     pub socks_listen: SocketAddr,
-    #[serde(default = "default_pac_listen")]
-    pub pac_listen: SocketAddr,
+    /// Serves `GET /proxy.pac` here when set; off by default.
+    #[serde(default)]
+    pub pac_listen: Option<SocketAddr>,
     #[serde(default)]
     pub status_socket: Option<PathBuf>,
     #[serde(default)]
@@ -81,10 +82,6 @@ fn default_socks_listen() -> SocketAddr {
     "127.0.0.1:1080".parse().expect("valid loopback addr")
 }
 
-fn default_pac_listen() -> SocketAddr {
-    "127.0.0.1:1081".parse().expect("valid loopback addr")
-}
-
 pub fn load_server_config(path: &Path) -> Result<ServerConfig> {
     let raw = fs::read_to_string(path)
         .with_context(|| format!("failed to read server config {}", path.display()))?;
@@ -121,11 +118,10 @@ pub fn load_client_config(path: &Path) -> Result<ClientConfig> {
             cfg.socks_listen
         );
     }
-    if !cfg.pac_listen.ip().is_loopback() {
-        bail!(
-            "pac_listen must be a loopback address, got {}",
-            cfg.pac_listen
-        );
+    if let Some(pac) = cfg.pac_listen
+        && !pac.ip().is_loopback()
+    {
+        bail!("pac_listen must be a loopback address, got {pac}");
     }
     for fwd in &cfg.forwards {
         if !fwd.listen.ip().is_loopback() {

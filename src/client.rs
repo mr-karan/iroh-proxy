@@ -340,7 +340,9 @@ pub async fn build_client_endpoint(
 }
 
 pub async fn run_client(cfg: ClientConfig) -> Result<()> {
-    if !cfg.socks_listen.ip().is_loopback() || !cfg.pac_listen.ip().is_loopback() {
+    if !cfg.socks_listen.ip().is_loopback()
+        || cfg.pac_listen.is_some_and(|pac| !pac.ip().is_loopback())
+    {
         bail!("client listeners must bind strictly to loopback");
     }
 
@@ -356,9 +358,14 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
     let socks_listener = TcpListener::bind(cfg.socks_listen)
         .await
         .with_context(|| format!("failed to bind SOCKS5 listener on {}", cfg.socks_listen))?;
-    let pac_listener = TcpListener::bind(cfg.pac_listen)
-        .await
-        .with_context(|| format!("failed to bind PAC listener on {}", cfg.pac_listen))?;
+    let pac_listener = match cfg.pac_listen {
+        Some(addr) => Some(
+            TcpListener::bind(addr)
+                .await
+                .with_context(|| format!("failed to bind PAC listener on {addr}"))?,
+        ),
+        None => None,
+    };
     let status_path = cfg
         .status_socket
         .clone()
@@ -379,7 +386,7 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
         endpoint_id = %endpoint.id(),
         server_id = %server_id,
         socks = %cfg.socks_listen,
-        pac = %cfg.pac_listen,
+        pac = ?cfg.pac_listen,
         status_socket = %status_path.display(),
         forwards = cfg.forwards.len(),
         "iroh-proxy client running"
@@ -400,9 +407,11 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
         serve_socks5_listener(socks_listener, socks_state, Some(expected_uid)).await;
     });
 
-    let pac_port = cfg.pac_listen.port();
-    let pac_task = tokio::spawn(async move {
-        serve_pac_listener(pac_listener, pac_port, pac_body).await;
+    let pac_task = pac_listener.map(|listener| {
+        let port = listener.local_addr().map_or(0, |a| a.port());
+        tokio::spawn(async move {
+            serve_pac_listener(listener, port, pac_body).await;
+        })
     });
 
     let status_state = Arc::clone(&state);
@@ -430,7 +439,9 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
     supervisor.abort();
     suspend_watcher.abort();
     socks_task.abort();
-    pac_task.abort();
+    if let Some(task) = &pac_task {
+        task.abort();
+    }
     status_task.abort();
     let _ = fs::remove_file(&status_path);
     endpoint.close().await;

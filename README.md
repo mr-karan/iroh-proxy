@@ -14,7 +14,7 @@ If your laptop already runs a corporate VPN that owns `systemd-resolved` DNS (e.
 
 `iroh-proxy` takes a deliberately minimal, userspace-only approach:
 
-- **Zero root, zero TUN, zero DNS edits:** The client runs as an unprivileged user process listening on `127.0.0.1:1080` (SOCKS5) and `127.0.0.1:1081` (`GET /proxy.pac`). Your existing VPN and `systemd-resolved` stay completely untouched.
+- **Zero root, zero TUN, zero DNS edits:** The client runs as an unprivileged user process listening on `127.0.0.1:1080` (SOCKS5), plus an optional PAC server (`GET /proxy.pac`, e.g. `127.0.0.1:1081`) and optional fixed forwards. Your existing VPN and `systemd-resolved` stay completely untouched.
 - **Standard HTTPS URLs & valid TLS certs:** Point your browser (or GNOME `org.gnome.system.proxy`) at `http://127.0.0.1:1081/proxy.pac`. Matching private subdomains (`*.example.com`) route over `SOCKS5 127.0.0.1:1080` with remote DNS resolution on your server and end-to-end TLS directly to your reverse proxy (Caddy/nginx) — no custom CA, no non-standard ports, and multiple backend `:443` hosts work seamlessly.
 - **Built-in SSH `ProxyCommand`:** `iroh-proxy dial %h %p` bridges `stdin`/`stdout` over the already-warm persistent QUIC connection (~1ms overhead, no extra endpoint startup per SSH invocation).
 - **Direct NAT hole-punching + relay fallback:** Powered by Iroh QUIC — punches direct UDP paths (including direct LAN UDP when at home) and falls back to n0 relays when symmetric NAT blocks UDP.
@@ -35,7 +35,7 @@ flowchart LR
     SSH["ssh / git\n(ProxyCommand: iroh-proxy dial)"]
     CLI["curl --proxy socks5h://127.0.0.1:1080"]
     Status["iroh-proxy status\n($XDG_RUNTIME_DIR/iroh-proxy/status.sock)"]
-    Daemon["iroh-proxy client\n127.0.0.1:1080 (SOCKS5 only, UID-checked)\n127.0.0.1:1081 (GET /proxy.pac only, Host-checked)"]
+    Daemon["iroh-proxy client\n127.0.0.1:1080 (SOCKS5 only, UID-checked)\noptional PAC server (GET /proxy.pac only, Host-checked)"]
     Browser --> Daemon
     SSH --> Daemon
     CLI --> Daemon
@@ -74,7 +74,7 @@ flowchart LR
 6. **Hardened local listeners:**
    - `127.0.0.1:1080` speaks **SOCKS5 only** — any non-`0x05` byte (such as browser HTTP/CSRF/DNS-rebinding requests) immediately drops the connection, and `/proc/net/tcp` verification ensures only processes running under the same UID can connect. *(Note: other processes running under your own UID share access to `127.0.0.1:1080`.)*
    - Each `[[forwards]]` listener must bind a loopback address and applies the same same-UID check.
-   - `127.0.0.1:1081` serves only `GET /proxy.pac` with strict `Host` header validation (`127.0.0.1:<port>` or `localhost:<port>`), `Connection: close`, and no CORS headers.
+   - When `pac_listen` is set (it is off by default), that address serves only `GET /proxy.pac` with strict `Host` header validation (`127.0.0.1:<port>` or `localhost:<port>`), `Connection: close`, and no CORS headers.
    - The generated PAC script never calls `dnsResolve()` or `isInNet()`, avoiding DNS latency and VPN interference.
    - `iroh-proxy status` reads JSON over a mode-`0600` Unix domain socket (`$XDG_RUNTIME_DIR/iroh-proxy/status.sock`), never exposed on TCP.
    - Key files must have mode `0600` or `0400` (`mode & 0o077 == 0`). Inside systemd's `$CREDENTIALS_DIRECTORY` the `0440` copy that `LoadCredential` provides is accepted, since only that service can open the directory; `keygen --out <path>` writes keys atomically with mode `0600` and never prints secrets to stdout.
@@ -165,6 +165,7 @@ See [examples/client.toml](examples/client.toml):
 key_file = "/home/you/.config/iroh-proxy/client.key"
 server_id = "<SERVER_ENDPOINT_ID>"
 socks_listen = "127.0.0.1:1080"
+# Optional: serve a PAC file for GNOME/Chromium/Electron (off unless set)
 pac_listen = "127.0.0.1:1081"
 
 [pac]
