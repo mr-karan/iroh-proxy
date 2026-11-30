@@ -33,7 +33,7 @@
 
           meta = {
             description = "One-way outbound SOCKS5 + PAC proxy over Iroh QUIC with mutual Ed25519 auth";
-            homepage = "https://github.com/mr-karan/iroh-proxy";
+            homepage = "https://git.mrkaran.dev/mr-karan/iroh-proxy";
             license = pkgs.lib.licenses.mit;
             mainProgram = "iroh-proxy";
             platforms = pkgs.lib.platforms.linux;

@@ -6,8 +6,8 @@ rust-version = "1.98"
 license = "MIT"
 authors = ["Karan Sharma <hello@mrkaran.dev>"]
 description = "One-way outbound SOCKS5 + PAC proxy over Iroh QUIC with mutual Ed25519 authentication"
-repository = "https://github.com/mr-karan/iroh-proxy"
-homepage = "https://github.com/mr-karan/iroh-proxy"
+repository = "https://git.mrkaran.dev/mr-karan/iroh-proxy"
+homepage = "https://git.mrkaran.dev/mr-karan/iroh-proxy"
 keywords = ["iroh", "quic", "socks5", "proxy", "homelab"]
 categories = ["command-line-utilities", "network-programming"]
 
