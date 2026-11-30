@@ -1,0 +1,35 @@
+# Example server configuration for iroh-proxy.
+# Generate key_file with: iroh-proxy keygen --out /etc/iroh-proxy/server.key
+# When running under examples/iroh-proxy-server.service (DynamicUser + LoadCredential),
+# set key_file = "/run/credentials/iroh-proxy-server.service/iroh-key".
+
+key_file = "/etc/iroh-proxy/server.key"
+listen_port = 41642
+
+# Public EndpointIds of authorized clients (from `iroh-proxy pubkey --key-file ...`).
+# Must be non-empty; unauthorized peers are rejected in EndpointHooks::after_handshake.
+allowed_clients = [
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+]
+
+# Optional: refuse dialing 100.64.0.0/10 or fd7a:115c:a1e0::/48 until this IP
+# is actually assigned to a local interface (guards against early-boot leaks).
+require_interface_ip = "100.64.0.10"
+
+max_streams = 256
+connect_timeout_secs = 10
+
+# Explicit CIDR + port allowlist. Hard-denied ranges (0.0.0.0/8, loopback,
+# link-local/metadata, multicast, broadcast, and local non-tailnet IPs) can
+# never be overridden.
+[[allow]]
+cidr = "100.64.0.10/32"
+ports = [443]
+
+[[allow]]
+cidr = "100.64.0.20/32"
+ports = [443]
+
+# Optional: map named internal hosts to explicit LAN IPs (still must match [[allow]]).
+# [hosts]
+# "router.home.arpa" = "192.0.2.1"

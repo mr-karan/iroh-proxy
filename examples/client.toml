@@ -1,0 +1,35 @@
+# Example client configuration for iroh-proxy.
+# Generate key_file with: iroh-proxy keygen --out ~/.config/iroh-proxy/client.key
+
+key_file = "/home/you/.config/iroh-proxy/client.key"
+server_id = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+
+# Both listeners strictly refuse non-loopback bind addresses.
+socks_listen = "127.0.0.1:1080"
+pac_listen = "127.0.0.1:1081"
+
+# Optional override; defaults to $XDG_RUNTIME_DIR/iroh-proxy/status.sock
+# status_socket = "/run/user/1000/iroh-proxy/status.sock"
+
+[pac]
+# Domains (and their subdomains) routed via SOCKS5 127.0.0.1:1080
+proxy_domains = ["example.com"]
+
+# Exact hosts on those domains that should bypass the proxy (e.g. public sites)
+bypass_domains = [
+  "example.com",
+  "public.example.com",
+]
+
+# Exact /32 IPs routed via SOCKS5 (avoid blanket CIDRs that collide with VPNs or LANs)
+proxy_ips = [
+  "100.64.0.10",
+  "100.64.0.20",
+]
+
+# Optional fixed forwards: each loopback listener tunnels every connection to one
+# target. Pair with local DNS that answers your private names with the listen IP.
+# Ports below 1024 need CAP_NET_BIND_SERVICE.
+# [[forwards]]
+# listen = "127.77.0.1:443"
+# target = "100.64.0.10:443"

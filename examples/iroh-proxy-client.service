@@ -1,0 +1,11 @@
+[Unit]
+Description=Iroh QUIC outbound-only SOCKS5 proxy client
+
+[Service]
+ExecStart=%h/.local/bin/iroh-proxy client --config %h/.config/iroh-proxy/client.toml
+Restart=always
+RestartSec=3s
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=default.target

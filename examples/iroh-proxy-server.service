@@ -1,0 +1,38 @@
+[Unit]
+Description=Iroh QUIC outbound-only SOCKS5 gateway
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+ExecStart=/usr/local/bin/iroh-proxy server --config /etc/iroh-proxy/server.toml
+Restart=always
+RestartSec=3s
+Environment=RUST_LOG=info
+
+DynamicUser=true
+LoadCredential=iroh-key:/etc/iroh-proxy/server.key
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service ~@privileged
+# AF_UNIX is required for NSS/nscd resolution on NixOS and systemd setups.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
