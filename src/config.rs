@@ -47,6 +47,10 @@ pub struct ClientConfig {
     pub pac: PacConfig,
     #[serde(default)]
     pub forwards: Vec<Forward>,
+    /// Accept SOCKS5 and forward connections only from processes running as this client's
+    /// UID (checked through `/proc/net/tcp`). Off by default: any local process may connect.
+    #[serde(default)]
+    pub same_uid_only: bool,
 }
 
 /// A local TCP listener whose connections all go to one fixed target through the tunnel.
@@ -233,8 +237,17 @@ pub fn default_status_socket_path() -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::forbidden_key_mode_bits;
+    use super::{ClientConfig, forbidden_key_mode_bits};
     use std::path::Path;
+
+    #[test]
+    fn same_uid_only_is_opt_in() {
+        let base = "key_file = \"/k\"\nserver_id = \"s\"\n";
+        let cfg: ClientConfig = toml::from_str(base).unwrap();
+        assert!(!cfg.same_uid_only);
+        let cfg: ClientConfig = toml::from_str(&format!("{base}same_uid_only = true\n")).unwrap();
+        assert!(cfg.same_uid_only);
+    }
 
     #[test]
     fn credentials_directory_allows_group_read_only_inside_it() {

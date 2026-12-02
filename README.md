@@ -4,7 +4,7 @@ One-way outbound **SOCKS5 + PAC proxy** over [Iroh](https://github.com/n0-comput
 
 Reach private homelab web apps, tailnet services, and SSH hosts from a Linux laptop **without installing a second VPN, creating a TUN device, needing root/privileged ports, or touching system DNS**.
 
-> **Platform support:** `v0.1` targets **Linux** (uses Linux `/proc/net/tcp` peer UID checks, `CLOCK_BOOTTIME` suspend detection, `getifaddrs`, and `getrandom(2)`).
+> **Platform support:** `v0.1` targets **Linux** (uses Linux `/proc/net/tcp` for the optional peer UID check, `CLOCK_BOOTTIME` suspend detection, `getifaddrs`, and `getrandom(2)`).
 
 ---
 
@@ -35,7 +35,7 @@ flowchart LR
     SSH["ssh / git\n(ProxyCommand: iroh-proxy dial)"]
     CLI["curl --proxy socks5h://127.0.0.1:1080"]
     Status["iroh-proxy status\n($XDG_RUNTIME_DIR/iroh-proxy/status.sock)"]
-    Daemon["iroh-proxy client\n127.0.0.1:1080 (SOCKS5 only, UID-checked)\noptional PAC server (GET /proxy.pac only, Host-checked)"]
+    Daemon["iroh-proxy client\n127.0.0.1:1080 (SOCKS5 only, optional UID check)\noptional PAC server (GET /proxy.pac only, Host-checked)"]
     Browser --> Daemon
     SSH --> Daemon
     CLI --> Daemon
@@ -72,8 +72,8 @@ flowchart LR
    - If a hostname resolves to multiple IPs and *any* IP is hard-denied, the request is rejected; otherwise only validated `SocketAddr`s matching `[[allow]]` are dialed directly (zero DNS-rebinding TOCTOU).
    - Optional `require_interface_ip` guards tailnet dials (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) until the expected tailnet IP is actually assigned to an interface (preventing early-boot leaks when `ip_nonlocal_bind = 1`).
 6. **Hardened local listeners:**
-   - `127.0.0.1:1080` speaks **SOCKS5 only** — any non-`0x05` byte (such as browser HTTP/CSRF/DNS-rebinding requests) immediately drops the connection, and `/proc/net/tcp` verification ensures only processes running under the same UID can connect. *(Note: other processes running under your own UID share access to `127.0.0.1:1080`.)*
-   - Each `[[forwards]]` listener must bind a loopback address and applies the same same-UID check.
+   - `127.0.0.1:1080` speaks **SOCKS5 only** — any non-`0x05` byte (such as browser HTTP/CSRF/DNS-rebinding requests) immediately drops the connection. Any local process may connect by default; set `same_uid_only = true` to accept only processes running under the client's UID (verified through `/proc/net/tcp`).
+   - Each `[[forwards]]` listener must bind a loopback address and follows the same `same_uid_only` setting.
    - When `pac_listen` is set (it is off by default), that address serves only `GET /proxy.pac` with strict `Host` header validation (`127.0.0.1:<port>` or `localhost:<port>`), `Connection: close`, and no CORS headers.
    - The generated PAC script never calls `dnsResolve()` or `isInNet()`, avoiding DNS latency and VPN interference.
    - `iroh-proxy status` reads JSON over a mode-`0600` Unix domain socket (`$XDG_RUNTIME_DIR/iroh-proxy/status.sock`), never exposed on TCP.

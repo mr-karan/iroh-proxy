@@ -380,7 +380,7 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
     }
 
     let pac_body = Arc::new(render_pac_script(cfg.socks_listen, &cfg.pac));
-    let expected_uid = net::current_uid();
+    let expected_uid = cfg.same_uid_only.then(net::current_uid);
 
     info!(
         endpoint_id = %endpoint.id(),
@@ -389,6 +389,7 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
         pac = ?cfg.pac_listen,
         status_socket = %status_path.display(),
         forwards = cfg.forwards.len(),
+        same_uid_only = cfg.same_uid_only,
         "iroh-proxy client running"
     );
 
@@ -404,7 +405,7 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
 
     let socks_state = Arc::clone(&state);
     let socks_task = tokio::spawn(async move {
-        serve_socks5_listener(socks_listener, socks_state, Some(expected_uid)).await;
+        serve_socks5_listener(socks_listener, socks_state, expected_uid).await;
     });
 
     let pac_task = pac_listener.map(|listener| {
@@ -424,7 +425,7 @@ pub async fn run_client(cfg: ClientConfig) -> Result<()> {
         .map(|(listener, fwd)| {
             let state = Arc::clone(&state);
             tokio::spawn(async move {
-                serve_forward_listener(listener, fwd, state, Some(expected_uid)).await;
+                serve_forward_listener(listener, fwd, state, expected_uid).await;
             })
         })
         .collect();

@@ -9,6 +9,10 @@ socks_listen = "127.0.0.1:1080"
 # Optional: serve GET /proxy.pac here (off unless set).
 pac_listen = "127.0.0.1:1081"
 
+# Optional: accept SOCKS5 and forward connections only from processes running as
+# this client's UID (off unless set; then any local process may connect).
+# same_uid_only = true
+
 # Optional override; defaults to $XDG_RUNTIME_DIR/iroh-proxy/status.sock
 # status_socket = "/run/user/1000/iroh-proxy/status.sock"
 
