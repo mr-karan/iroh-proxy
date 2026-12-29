@@ -21,7 +21,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "One-way outbound proxy over iroh QUIC with mutual Ed25519 authentication";
-    homepage = "https://git.mrkaran.dev/mr-karan/iroh-proxy";
+    homepage = "https://github.com/mr-karan/iroh-proxy";
     license = lib.licenses.mit;
     mainProgram = "iroh-proxy";
     platforms = lib.platforms.linux;
