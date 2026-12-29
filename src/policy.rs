@@ -87,10 +87,7 @@ impl TargetPolicy {
                     }
                     return true;
                 }
-                if v4.is_link_local() || v4.is_multicast() || v4.is_broadcast() {
-                    return true;
-                }
-                false
+                v4.is_link_local() || v4.is_multicast() || v4.is_broadcast()
             }
             IpAddr::V6(v6) => {
                 if v6.is_unspecified() {
@@ -108,10 +105,7 @@ impl TargetPolicy {
                 }
                 // fe80::/10 link-local
                 let segs = v6.segments();
-                if (segs[0] & 0xffc0) == 0xfe80 {
-                    return true;
-                }
-                false
+                (segs[0] & 0xffc0) == 0xfe80
             }
         }
     }
